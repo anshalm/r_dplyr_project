@@ -1,0 +1,112 @@
+---
+title: "r_dplyr_project"
+author: "Anshal Majmudar"
+date: "2026-07-05"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+# dplyr project. Here is the final project that focuses on dplyr - a popular package for data transformation, filtering, sorting, with datasets. Lets take a larger dataset and begin working on it with dplyr! 
+librarian::shelf(dplyr, gapminder, plotly) # Let's use the librarian package to "shelf" dplyr and gapminder for dplyr use!
+
+# 1. Loading the dataset
+df = gapminder
+glimpse(df) # Let's take a small look into the dataset! We'll use glimpse for this! We can see that there are 1704 rows and 6 columns along with the column names, types, and values!
+
+# Now let's do some actual dplyr work! 
+```
+
+```{r}
+# 2. dplyr work 
+# A. Let's start with some filtering! We can filter by any variable and value of our choice along with selecting what we want to see! I want to see life expectancy values with the country of United States! 
+df %>%
+  select(country, lifeExp) %>%
+  filter(country == "United States")
+
+# We can see what the lifeExp is for the country of United States! What about the year next to it so we can see how much it varies over the years? 
+df %>%
+  select(country, lifeExp, year) %>%
+  filter(country == "United States") # Looks like it has increased significantly over the years! 
+
+# B. This is great and all but what if we want to see the highest n values for lifeExp and lowest n values for lifeExp? We can use slice_min and slice_max for that! 
+df %>%
+  slice_max(lifeExp, n = 1) # We select the variable we want and how many of that variable we want to show for highest values - in our case n = 1 so just the top value! 
+
+# We can see here Japan has the highest value for lifeExp in year 2007!  
+
+# Now for the lowest value?
+df %>%
+  slice_min(lifeExp, n = 1)
+
+# Here we can see Rwanda has the lowest value for lifeExp in year 1992! 
+# B.I. Now what about by year? We'll group the variables by year and see what the highest values are for highest life expectancy for each country in descending order! 
+df %>%
+  group_by(year) %>%
+  slice_max(lifeExp, n = 1) %>%
+  arrange(desc(year)) 
+
+# Wow looks like Japan took the hotspot with it taking six spots for high life expectancy! But these are all descending order by year, so it doesn't show us in 2007 for each country what the highest life expectancy is! What if we want to see the highest life expectancy in 2007 for each country? 
+# There are 142 countries according to df$country[1] so n = 142!
+df %>%
+  slice_max(lifeExp, n = 142) %>%
+  filter(year == 2007)
+
+# Now we know what the highest life expectancy was for each country in 2007! We would flip the code to slice_min to find the lowest life expectancy in 2007! 
+```
+
+```{r}
+# C. Now what we have completed is basic dplyr function but let us say we wanted to use the main functions mutate, rename, relocate, etc in statistical analysis? We will do so but with focus on how life expectancy fits with the gdp per capita, along with look-in at which country survives best at this! Just because a country has a higher gdp per capita does not mean that there is going to be higher life expectancy (i.e., United States v Japan!)
+
+# Let's start by looking at the total average life expectancy per country in 1972! 
+df %>%
+  select(country, lifeExp, year) %>%
+  group_by(country) %>% 
+  filter(year == 1972) %>%
+  mutate(lifeExp = mean(lifeExp))
+
+# Now let us compare to total average life expectancy per country in 2007!
+df %>%
+  select(country, lifeExp, year) %>%
+  group_by(country) %>% 
+  filter(year == 2007) %>%
+  mutate(lifeExp = mean(lifeExp))
+
+# Take a look at Albania previously in 1972 it was 67.7 rounded, and in 2007 it is 76.4 rounded - that is a big difference in average life expectancy! 
+```
+
+```{r}
+# D. Now that we have used our data to find the total average life expectancy per country using dplyr and the mean function, let's take a visual look at our data to find life expectancy, gdp per capita, and year comparison using plotly! 
+# Let's do a basic x,y chart on life expectancy and gdp per capita on all the countries! 
+# We can't plot all 142 countries, so we'll look at Japan and United States for our statistics dataset!
+df_n = df %>%
+  filter(country %in% c("Japan", "United States"))
+
+# Let's plot a simple plot between life expectancy and GDP - we need to see the countries so we'll color code them. 
+fig = plot_ly(data = df, 
+              x = df_n$gdpPercap, 
+              y = df_n$lifeExp,
+              mode = "lines+markers",
+              type = "scatter", 
+              text = ~paste("Country:", 
+                            df_n$country, 
+                            "<br>GDP:",
+                            df_n$gdpPercap, 
+                            "<br>Life Expectancy:", 
+                            df_n$lifeExp, 
+                            "<br>Year:",
+                            df_n$year),
+              color = df_n$country, 
+              colors = c("black", "blue")) %>%
+  layout(title = "GDP per Life Expectancy", 
+         xaxis = list(title = "GDP"), 
+         yaxis = list(title = "Life Expectancy"))
+fig
+
+# What can we see from this is that as United States GDP went up, life expectancy went up as well, a similar trend for Japan. But wait! We can see that despite United States GDP being higher, life expectancy for both countries, such as in year 2007 still differs by a couple of years. Why is that the case? It seems that even though a country can be rich or have a higher GDP, that does not correlate to a higher life expectancy (i.e., 2007 the GDP for United States was 42951.7 million and life expectancy was 78.2, and in Japan it was 31655.7 GDP and life expectancy of 82.6).
+```
+
+
